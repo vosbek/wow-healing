@@ -62,6 +62,7 @@ Core tables:
 | `fights` | Parsed fight records (boss, duration, kill/wipe, phase timings) |
 | `healing_events` | Denormalized healing timeline per healer per fight (see schema below) |
 | `cooldown_usage` | When each healer used each cooldown, with targets |
+| `damage_events` | Boss and environmental damage events with player HP tracking |
 | `overlap_events` | Computed: 2+ healers hit the same target within a window |
 | `gap_events` | Computed: player took heavy damage with no healer response |
 | `healer_profiles` | Aggregated opportunity/positive stats over time |
