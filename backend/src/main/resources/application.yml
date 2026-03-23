@@ -19,10 +19,10 @@ server:
     context-path: /wow1/api
 
 wcl:
-  client-id: ${WCL_CLIENT_ID}
-  client-secret: ${WCL_CLIENT_SECRET}
+  client-id: ${WCL_CLIENT_ID:}
+  client-secret: ${WCL_CLIENT_SECRET:}
   redirect-uri: ${WCL_REDIRECT_URI:http://localhost:5173/wow1/}
 
 blizzard:
-  client-id: ${BNET_CLIENT_ID}
-  client-secret: ${BNET_CLIENT_SECRET}
+  client-id: ${BNET_CLIENT_ID:}
+  client-secret: ${BNET_CLIENT_SECRET:}
