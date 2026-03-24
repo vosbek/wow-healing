@@ -18,10 +18,10 @@ export default function BossTimeline({
   width,
   height = TIMELINE_HEIGHT,
 }: BossTimelineProps) {
-  const maxDamage = Math.max(...bossEvents.map((e) => e.damageAmount), 1);
+  const maxDamage = bossEvents.reduce((max, e) => Math.max(max, e.damageAmount), 1);
 
   return (
-    <svg width={width} height={height} className="overflow-visible">
+    <g>
       {/* Background */}
       <rect width={width} height={height} fill="transparent" />
 
@@ -67,6 +67,6 @@ export default function BossTimeline({
           </g>
         );
       })}
-    </svg>
+    </g>
   );
 }

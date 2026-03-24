@@ -2,6 +2,7 @@ import { useRef, useEffect, useMemo, useState, useCallback } from 'react';
 import { scaleLinear, axisBottom, select } from 'd3';
 import type { HeatmapDataDto } from '../../types/api';
 import { HEALER_COLORS, type HealerSpec } from '../../lib/colors';
+import { formatTime } from '../../lib/formatTime';
 import HeatmapLane from './HeatmapLane';
 import BossTimeline from './BossTimeline';
 import BenchmarkOverlay from './BenchmarkOverlay';
@@ -17,10 +18,6 @@ const LANE_HEIGHT = 60;
 const LANE_GAP = 4;
 const BOSS_TIMELINE_HEIGHT = 40;
 
-const formatTime = (ms: number) => {
-  const s = Math.floor(ms / 1000);
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-};
 
 export default function PressureHeatmap({
   data,
@@ -131,6 +128,7 @@ export default function PressureHeatmap({
         <div className="flex justify-end mb-2">
           <button
             onClick={() => setShowBenchmark((v) => !v)}
+            aria-pressed={showBenchmark}
             className={`px-3 py-1 text-xs rounded-md border transition-colors ${
               showBenchmark
                 ? 'border-emerald-500 bg-emerald-500/20 text-emerald-400'
@@ -139,6 +137,7 @@ export default function PressureHeatmap({
           >
             {showBenchmark ? 'Hide Benchmark' : 'Show Benchmark'}
           </button>
+
         </div>
       )}
 

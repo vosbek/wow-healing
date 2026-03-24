@@ -4,11 +4,7 @@ import { motion } from 'framer-motion';
 import { Skull, CheckCircle, Clock, ChevronRight, AlertCircle } from 'lucide-react';
 import { useTeams } from '../api/useTeam';
 import { useFightsByBoss } from '../api/useFights';
-
-const formatDuration = (ms: number) => {
-  const s = Math.floor(ms / 1000);
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-};
+import { formatTime } from '../lib/formatTime';
 
 const STATUS_STYLES: Record<string, string> = {
   COMPLETE: 'text-emerald-400',
@@ -98,7 +94,7 @@ export default function BossPage() {
                   <div className="flex items-center gap-1.5 text-stone-400">
                     <Clock className="w-3.5 h-3.5" />
                     <span className="text-xs font-mono">
-                      {formatDuration(fight.durationMs)}
+                      {formatTime(fight.durationMs)}
                     </span>
                   </div>
 

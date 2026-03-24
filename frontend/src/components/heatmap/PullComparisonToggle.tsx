@@ -12,6 +12,7 @@ export default function PullComparisonToggle({
   return (
     <button
       onClick={onToggle}
+      aria-pressed={enabled}
       className={`inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-md border transition-colors ${
         enabled
           ? 'border-emerald-500 bg-emerald-500/20 text-emerald-400'

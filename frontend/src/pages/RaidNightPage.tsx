@@ -5,11 +5,7 @@ import { Skull, CheckCircle, Clock, ChevronRight } from 'lucide-react';
 import { useTeams } from '../api/useTeam';
 import { useFightsByDate } from '../api/useFights';
 import type { FightSummaryDto } from '../types/api';
-
-const formatDuration = (ms: number) => {
-  const s = Math.floor(ms / 1000);
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-};
+import { formatTime } from '../lib/formatTime';
 
 interface BossGroup {
   bossName: string;
@@ -99,7 +95,7 @@ export default function RaidNightPage() {
                     </div>
                     <div className="text-xs text-stone-500">
                       {group.pullCount} pull{group.pullCount !== 1 ? 's' : ''} &middot;{' '}
-                      Best: {formatDuration(group.bestAttempt.durationMs)}
+                      Best: {formatTime(group.bestAttempt.durationMs)}
                       {group.killed && (
                         <span className="text-emerald-400 ml-1">(Kill)</span>
                       )}
@@ -109,7 +105,7 @@ export default function RaidNightPage() {
                 <div className="flex items-center gap-2 text-stone-500">
                   <Clock className="w-4 h-4" />
                   <span className="text-xs">
-                    {formatDuration(group.bestAttempt.durationMs)}
+                    {formatTime(group.bestAttempt.durationMs)}
                   </span>
                   <ChevronRight className="w-4 h-4" />
                 </div>

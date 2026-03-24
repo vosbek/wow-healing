@@ -3,17 +3,13 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, ChevronRight, AlertTriangle, Layers, Repeat } from 'lucide-react';
 import type { DecisionPointDto, HeatmapDataDto } from '../../types/api';
 import { HEALER_COLORS, type HealerSpec } from '../../lib/colors';
+import { formatTime } from '../../lib/formatTime';
 import HeatmapZoom from '../heatmap/HeatmapZoom';
 
 interface DecisionPointCardProps {
   point: DecisionPointDto;
   heatmapData?: HeatmapDataDto;
 }
-
-const formatTime = (ms: number) => {
-  const s = Math.floor(ms / 1000);
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-};
 
 function scoreColor(score: number): string {
   if (score >= 0.8) return 'bg-red-500/20 text-red-400 border-red-500/30';
@@ -28,6 +24,7 @@ function DecisionPointCardInner({ point, heatmapData }: DecisionPointCardProps) 
     <div className="rounded-lg border border-stone-700 bg-stone-900/60 overflow-hidden">
       <button
         onClick={() => setExpanded((v) => !v)}
+        aria-expanded={expanded}
         className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-stone-800/40 transition-colors"
       >
         {expanded ? (
