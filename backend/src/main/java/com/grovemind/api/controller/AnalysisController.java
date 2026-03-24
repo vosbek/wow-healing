@@ -68,6 +68,7 @@ public class AnalysisController {
         List<HealingEvent> healingEvents = healingEventRepository.findByFightIdOrderByTimestampMs(fightId);
         List<DamageEvent> damageEvents = damageEventRepository.findByFightIdAndSourceIsBossTrue(fightId);
         List<OverlapEvent> overlaps = overlapEventRepository.findByFightIdOrderByTimestampMs(fightId);
+        List<GapEvent> gaps = gapEventRepository.findByFightIdOrderByTimestampMs(fightId);
 
         // Build heatmap lanes per healer
         Map<Long, List<HealingEvent>> byHealer = healingEvents.stream()
@@ -78,7 +79,7 @@ public class AnalysisController {
         for (var entry : byHealer.entrySet()) {
             Healer healer = entry.getValue().get(0).getHealer();
             List<HeatmapPointDto> dataPoints = buildHeatmapPoints(
-                    entry.getValue(), fight.getDurationMs(), overlaps);
+                    entry.getValue(), fight.getDurationMs(), overlaps, gaps);
             lanes.add(new HeatmapLaneDto(
                     healer.getId(),
                     healer.getCharacterName(),
@@ -100,6 +101,7 @@ public class AnalysisController {
             Fight compFight = findFight(compareTo);
             List<HealingEvent> compHealingEvents = healingEventRepository.findByFightIdOrderByTimestampMs(compareTo);
             List<OverlapEvent> compOverlaps = overlapEventRepository.findByFightIdOrderByTimestampMs(compareTo);
+            List<GapEvent> compGaps = gapEventRepository.findByFightIdOrderByTimestampMs(compareTo);
 
             Map<Long, List<HealingEvent>> compByHealer = compHealingEvents.stream()
                     .filter(he -> he.getHealer() != null)
@@ -109,7 +111,7 @@ public class AnalysisController {
             for (var entry : compByHealer.entrySet()) {
                 Healer healer = entry.getValue().get(0).getHealer();
                 List<HeatmapPointDto> dataPoints = buildHeatmapPoints(
-                        entry.getValue(), compFight.getDurationMs(), compOverlaps);
+                        entry.getValue(), compFight.getDurationMs(), compOverlaps, compGaps);
                 benchmarkBaseline.add(new HeatmapLaneDto(
                         healer.getId(),
                         healer.getCharacterName(),
@@ -270,7 +272,8 @@ public class AnalysisController {
 
     private List<HeatmapPointDto> buildHeatmapPoints(List<HealingEvent> events,
                                                       long durationMs,
-                                                      List<OverlapEvent> overlaps) {
+                                                      List<OverlapEvent> overlaps,
+                                                      List<GapEvent> gaps) {
         long bucketCount = Math.max(1, durationMs / HEATMAP_BUCKET_MS);
         List<HeatmapPointDto> points = new ArrayList<>();
 
@@ -286,12 +289,13 @@ public class AnalysisController {
                 }
             }
 
-            // Normalize to 0-1 healing pressure (simple: scale relative to max observed)
-            // We'll do a second pass for normalization after collecting all values
             boolean isOverlap = overlaps.stream()
                     .anyMatch(o -> Math.abs(o.getTimestampMs() - bucketStart) <= HEATMAP_BUCKET_MS);
 
-            points.add(new HeatmapPointDto(bucketStart, totalHealing, isOverlap));
+            boolean isGap = gaps.stream()
+                    .anyMatch(g -> Math.abs(g.getTimestampMs() - bucketStart) <= HEATMAP_BUCKET_MS);
+
+            points.add(new HeatmapPointDto(bucketStart, totalHealing, isOverlap, isGap));
         }
 
         // Normalize healing pressure to 0-1 range
@@ -303,7 +307,8 @@ public class AnalysisController {
             points = points.stream()
                     .map(p -> new HeatmapPointDto(p.timestampMs(),
                             p.healingPressure() / maxHealing,
-                            p.isOverlap()))
+                            p.isOverlap(),
+                            p.isGap()))
                     .toList();
         }
 

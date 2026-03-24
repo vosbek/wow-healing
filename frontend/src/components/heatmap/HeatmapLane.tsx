@@ -61,6 +61,16 @@ function HeatmapLaneInner({
     return areaGen(overlapPoints) ?? '';
   }, [areaGen, overlapPoints]);
 
+  const gapPoints = useMemo(
+    () => sortedPoints.filter((d) => d.isGap),
+    [sortedPoints],
+  );
+
+  const gapPath = useMemo(() => {
+    if (gapPoints.length === 0) return '';
+    return areaGen(gapPoints) ?? '';
+  }, [areaGen, gapPoints]);
+
   const strokeDasharray = DASH_PATTERNS[healerStyle.pattern] ?? 'none';
 
   const lineGen = useMemo(
@@ -90,6 +100,9 @@ function HeatmapLaneInner({
       />
       {overlapPath && (
         <path d={overlapPath} fill="#ef4444" fillOpacity={0.25} />
+      )}
+      {gapPath && (
+        <path d={gapPath} fill="#f59e0b" fillOpacity={0.3} />
       )}
     </g>
   );

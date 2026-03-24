@@ -46,6 +46,7 @@ export interface HeatmapPointDto {
   timestampMs: number;
   healingPressure: number;
   isOverlap: boolean;
+  isGap: boolean;
 }
 
 export interface BossEventDto {

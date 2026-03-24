@@ -4,6 +4,7 @@ import { Loader2, FileBarChart } from 'lucide-react';
 import { useHeatmapData } from '../api/useHeatmapData';
 import { useDecisionPoints } from '../api/useDecisionPoints';
 import PressureHeatmap from '../components/heatmap/PressureHeatmap';
+import PullComparisonToggle from '../components/heatmap/PullComparisonToggle';
 import DecisionPointList from '../components/decision-points/DecisionPointList';
 
 const TABS = ['Heatmap', 'Decision Points', 'Report'] as const;
@@ -21,6 +22,7 @@ export default function FightAnalysisPage() {
   const { fightId: fightIdParam } = useParams();
   const fightId = Number(fightIdParam) || 0;
   const [activeTab, setActiveTab] = useState<(typeof TABS)[number]>('Heatmap');
+  const [compareMode, setCompareMode] = useState(false);
 
   const {
     data: heatmapData,
@@ -64,6 +66,12 @@ export default function FightAnalysisPage() {
       <div className="flex-1 overflow-y-auto p-4">
         {activeTab === 'Heatmap' && (
           <div>
+            <div className="mb-3 flex justify-end">
+              <PullComparisonToggle
+                enabled={compareMode}
+                onToggle={() => setCompareMode((v) => !v)}
+              />
+            </div>
             {heatmapLoading ? (
               <LoadingSpinner />
             ) : heatmapData ? (
