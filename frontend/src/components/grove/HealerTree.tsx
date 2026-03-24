@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { HealerDto } from '../../types/api';
 import { HEALER_COLORS, type HealerSpec } from '../../lib/colors';
 
@@ -5,6 +6,7 @@ interface HealerTreeProps {
   x: number;
   y: number;
   healer: HealerDto;
+  glowFilterId?: string;
 }
 
 function getHealerColor(healer: HealerDto): { color: string; label: string } {
@@ -14,7 +16,7 @@ function getHealerColor(healer: HealerDto): { color: string; label: string } {
   return { color: '#6b7280', label: healer.specName };
 }
 
-export default function HealerTree({ x, y, healer }: HealerTreeProps) {
+export default memo(function HealerTree({ x, y, healer, glowFilterId = 'glow' }: HealerTreeProps) {
   const { color, label } = getHealerColor(healer);
   const trunkHeight = 28;
   const canopyRadius = 22;
@@ -51,7 +53,7 @@ export default function HealerTree({ x, y, healer }: HealerTreeProps) {
         r={canopyRadius * 0.55}
         fill={color}
         opacity={0.3}
-        filter="url(#glow)"
+        filter={`url(#${glowFilterId})`}
       />
 
       {/* Healer name */}
@@ -76,4 +78,4 @@ export default function HealerTree({ x, y, healer }: HealerTreeProps) {
       </text>
     </g>
   );
-}
+});

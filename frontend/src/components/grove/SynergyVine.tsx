@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { motion } from 'framer-motion';
 
 interface SynergyVineProps {
@@ -8,7 +9,7 @@ interface SynergyVineProps {
   strength?: number;
 }
 
-export default function SynergyVine({
+export default memo(function SynergyVine({
   x1,
   y1,
   x2,
@@ -45,4 +46,4 @@ export default function SynergyVine({
       transition={{ duration: 1.2, ease: 'easeOut' }}
     />
   );
-}
+})

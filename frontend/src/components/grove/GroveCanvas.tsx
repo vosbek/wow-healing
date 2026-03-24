@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   forceSimulation,
   forceCenter,
@@ -19,7 +19,7 @@ interface HealerNode extends SimulationNodeDatum {
 }
 
 export default function GroveCanvas({ healers }: GroveCanvasProps) {
-  const svgRef = useRef<SVGSVGElement>(null);
+  const filterId = useId();
   const [nodes, setNodes] = useState<HealerNode[]>([]);
   const simulationRef = useRef<ReturnType<typeof forceSimulation<HealerNode>> | null>(null);
 
@@ -48,25 +48,28 @@ export default function GroveCanvas({ healers }: GroveCanvasProps) {
     };
   }, [healers]);
 
-  // Generate all pairs for synergy vines
-  const pairs: Array<[number, number]> = [];
-  for (let i = 0; i < nodes.length; i++) {
-    for (let j = i + 1; j < nodes.length; j++) {
-      pairs.push([i, j]);
+  const pairs = useMemo(() => {
+    const result: Array<[number, number]> = [];
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        result.push([i, j]);
+      }
     }
-  }
+    return result;
+  }, [nodes.length]);
 
   return (
     <div className="w-full flex justify-center">
       <svg
-        ref={svgRef}
         viewBox="-300 -250 600 500"
+        role="img"
+        aria-label={`Healing grove visualization showing ${nodes.length} healers`}
         className="w-full max-w-3xl h-auto"
         style={{ minHeight: 400 }}
       >
         {/* Glow filter for canopy highlights */}
         <defs>
-          <filter id="glow">
+          <filter id={`glow-${filterId}`}>
             <feGaussianBlur stdDeviation="3" result="blur" />
             <feMerge>
               <feMergeNode in="blur" />
@@ -101,6 +104,7 @@ export default function GroveCanvas({ healers }: GroveCanvasProps) {
               x={node.x}
               y={node.y}
               healer={node.healer}
+              glowFilterId={`glow-${filterId}`}
             />
           );
         })}
