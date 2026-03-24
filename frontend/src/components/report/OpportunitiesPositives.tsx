@@ -18,6 +18,7 @@ function HealerAccordion({ healer }: { healer: HealerOpportunitiesDto }) {
       <button
         type="button"
         onClick={() => setIsOpen((v) => !v)}
+        aria-expanded={isOpen}
         className="w-full flex items-center gap-2 px-4 py-3 text-left hover:bg-stone-800/50 transition-colors"
       >
         {isOpen ? (

@@ -1,42 +1,11 @@
 import { memo } from 'react';
-import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import type { OverlapItemDto } from '../../types/api';
 import { formatTime } from '../../lib/formatTime';
+import TrendIndicator from './TrendIndicator';
 
 interface OverlapItemProps {
   overlap: OverlapItemDto;
   onTimestampClick?: (ms: number) => void;
-}
-
-function TrendIndicator({ trend }: { trend: OverlapItemDto['pullTrend'] }) {
-  switch (trend) {
-    case 'worsening':
-      return (
-        <span className="inline-flex items-center gap-1 text-red-400 text-xs">
-          <TrendingUp className="w-3.5 h-3.5" /> Worsening
-        </span>
-      );
-    case 'improving':
-      return (
-        <span className="inline-flex items-center gap-1 text-emerald-400 text-xs">
-          <TrendingDown className="w-3.5 h-3.5" /> Improving
-        </span>
-      );
-    case 'stable':
-      return (
-        <span className="inline-flex items-center gap-1 text-stone-400 text-xs">
-          <Minus className="w-3.5 h-3.5" /> Stable
-        </span>
-      );
-    case 'new':
-      return (
-        <span className="inline-flex items-center gap-1 text-xs">
-          <span className="px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400 font-medium">
-            NEW
-          </span>
-        </span>
-      );
-  }
 }
 
 export default memo(function OverlapItem({
@@ -49,6 +18,7 @@ export default memo(function OverlapItem({
         <button
           type="button"
           onClick={() => onTimestampClick?.(overlap.timestampMs)}
+          aria-label={`Jump to ${formatTime(overlap.timestampMs)}`}
           className="font-mono text-xs px-2 py-0.5 rounded bg-stone-800 text-emerald-400 hover:bg-stone-700 transition-colors cursor-pointer"
         >
           {formatTime(overlap.timestampMs)}
