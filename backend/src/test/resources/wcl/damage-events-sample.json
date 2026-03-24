@@ -1,0 +1,58 @@
+[
+  {
+    "timestamp": 5200,
+    "sourceID": 100,
+    "sourceName": "Lich King",
+    "sourceIsFriendly": false,
+    "targetID": 10,
+    "targetName": "Tankington",
+    "abilityGameID": 70541,
+    "abilityName": "Infest",
+    "amount": 45000,
+    "overkill": 0,
+    "hitPoints": 550000,
+    "maxHitPoints": 600000
+  },
+  {
+    "timestamp": 6500,
+    "sourceID": 100,
+    "sourceName": "Lich King",
+    "sourceIsFriendly": false,
+    "targetID": 11,
+    "targetName": "Dpsguy",
+    "abilityGameID": 72149,
+    "abilityName": "Shockwave",
+    "amount": 120000,
+    "overkill": 0,
+    "hitPoints": 280000,
+    "maxHitPoints": 400000
+  },
+  {
+    "timestamp": 7500,
+    "sourceID": 100,
+    "sourceName": "Lich King",
+    "sourceIsFriendly": false,
+    "targetID": 12,
+    "targetName": "Meleebro",
+    "abilityGameID": 70541,
+    "abilityName": "Infest",
+    "amount": 350000,
+    "overkill": 50000,
+    "hitPoints": 0,
+    "maxHitPoints": 400000
+  },
+  {
+    "timestamp": 8500,
+    "sourceID": 10,
+    "sourceName": "Tankington",
+    "sourceIsFriendly": true,
+    "targetID": 10,
+    "targetName": "Tankington",
+    "abilityGameID": 71,
+    "abilityName": "Rocky Crag (Environmental)",
+    "amount": 5000,
+    "overkill": 0,
+    "hitPoints": 595000,
+    "maxHitPoints": 600000
+  }
+]

@@ -1,0 +1,27 @@
+{
+  "data": {
+    "reportData": {
+      "report": {
+        "events": {
+          "data": [
+            {
+              "timestamp": 126000,
+              "sourceID": 100,
+              "sourceName": "Queen Ansurek",
+              "sourceIsFriendly": false,
+              "targetID": 10,
+              "targetName": "Tankington",
+              "abilityGameID": 70541,
+              "abilityName": "Royal Condemnation",
+              "amount": 45000,
+              "overkill": 0,
+              "hitPoints": 550000,
+              "maxHitPoints": 600000
+            }
+          ],
+          "nextPageTimestamp": null
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "data": {
+    "reportData": {
+      "report": {
+        "title": "Mythic Nerub-ar Palace - Night 3",
+        "startTime": 1700000000000,
+        "endTime": 1700010000000,
+        "fights": [
+          {
+            "id": 1,
+            "name": "Queen Ansurek",
+            "encounterID": 2922,
+            "startTime": 120000,
+            "endTime": 480000,
+            "kill": true,
+            "difficulty": 5,
+            "size": 20
+          },
+          {
+            "id": 2,
+            "name": "Broodtwister Ovi'nax",
+            "encounterID": 2919,
+            "startTime": 600000,
+            "endTime": 900000,
+            "kill": false,
+            "difficulty": 5,
+            "size": 20
+          }
+        ]
+      }
+    }
+  }
+}
