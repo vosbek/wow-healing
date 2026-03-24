@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import java.time.LocalDateTime;
 
@@ -42,11 +43,24 @@ public class RaiderIoClient {
      * @return profile response with raid progression and M+ scores
      */
     public RaiderIoProfileResponse fetchProfile(String name, String realm, String region) {
-        String url = baseUrl + "/api/v1/characters/profile"
-                + "?region=" + region.toLowerCase()
-                + "&realm=" + realm.toLowerCase()
-                + "&name=" + name.toLowerCase()
-                + "&fields=raid_progression,mythic_plus_scores_by_season:current";
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("name must not be null or blank");
+        }
+        if (realm == null || realm.isBlank()) {
+            throw new IllegalArgumentException("realm must not be null or blank");
+        }
+        if (region == null || region.isBlank()) {
+            throw new IllegalArgumentException("region must not be null or blank");
+        }
+
+        String url = UriComponentsBuilder.fromHttpUrl(baseUrl)
+                .pathSegment("api", "v1", "characters", "profile")
+                .queryParam("region", region.toLowerCase())
+                .queryParam("realm", realm.toLowerCase())
+                .queryParam("name", name.toLowerCase())
+                .queryParam("fields", "raid_progression,mythic_plus_scores_by_season:current")
+                .build()
+                .toUriString();
 
         log.info("Fetching Raider.io profile: {}-{} ({})", name, realm, region);
 
