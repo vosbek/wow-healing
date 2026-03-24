@@ -1,6 +1,6 @@
 spring:
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:grovemind}
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:grovemind}?stringtype=unspecified
     username: ${DB_USER:grovemind}
     password: ${DB_PASSWORD:grovemind_dev}
   jpa:
@@ -10,10 +10,6 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
-  docker:
-    compose:
-      lifecycle-management: start_only
-
 server:
   servlet:
     context-path: /wow1/api

@@ -33,9 +33,9 @@ public class FightRepositoryTest extends BaseRepositoryTest {
         LocalDate raidDate = LocalDate.of(2026, 3, 20);
         LocalDateTime base = LocalDateTime.of(2026, 3, 20, 20, 0, 0);
 
-        Fight fight1 = buildFight(team, "Ulgrax", raidDate, base.plusMinutes(60));
-        Fight fight2 = buildFight(team, "Broodtwister", raidDate, base.plusMinutes(15));
-        Fight fight3 = buildFight(team, "Sikran", raidDate, base.plusMinutes(30));
+        Fight fight1 = buildFight(team, "Ulgrax", raidDate, base.plusMinutes(60), 1);
+        Fight fight2 = buildFight(team, "Broodtwister", raidDate, base.plusMinutes(15), 2);
+        Fight fight3 = buildFight(team, "Sikran", raidDate, base.plusMinutes(30), 3);
 
         fightRepository.save(fight1);
         fightRepository.save(fight2);
@@ -49,11 +49,11 @@ public class FightRepositoryTest extends BaseRepositoryTest {
         assertThat(results.get(2).getStartTime()).isEqualTo(base.plusMinutes(60));
     }
 
-    private Fight buildFight(Team team, String bossName, LocalDate raidDate, LocalDateTime startTime) {
+    private Fight buildFight(Team team, String bossName, LocalDate raidDate, LocalDateTime startTime, int fightId) {
         Fight fight = new Fight();
         fight.setTeam(team);
         fight.setWclReportCode("abc123");
-        fight.setWclFightId(1);
+        fight.setWclFightId(fightId);
         fight.setBossName(bossName);
         fight.setDurationMs(300_000L);
         fight.setIsKill(true);
