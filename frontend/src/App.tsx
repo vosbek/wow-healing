@@ -5,6 +5,7 @@ import GrovePage from './pages/GrovePage';
 import RaidNightPage from './pages/RaidNightPage';
 import BossPage from './pages/BossPage';
 import FightAnalysisPage from './pages/FightAnalysisPage';
+import ErrorBoundary from './components/ErrorBoundary';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -19,14 +20,16 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter basename="/wow1">
-        <Routes>
-          <Route element={<AppShell />}>
-            <Route path="/" element={<GrovePage />} />
-            <Route path="/raids/:date" element={<RaidNightPage />} />
-            <Route path="/raids/:date/:bossName" element={<BossPage />} />
-            <Route path="/fights/:fightId" element={<FightAnalysisPage />} />
-          </Route>
-        </Routes>
+        <ErrorBoundary>
+          <Routes>
+            <Route element={<AppShell />}>
+              <Route path="/" element={<GrovePage />} />
+              <Route path="/raids/:date" element={<RaidNightPage />} />
+              <Route path="/raids/:date/:bossName" element={<BossPage />} />
+              <Route path="/fights/:fightId" element={<FightAnalysisPage />} />
+            </Route>
+          </Routes>
+        </ErrorBoundary>
       </BrowserRouter>
     </QueryClientProvider>
   );

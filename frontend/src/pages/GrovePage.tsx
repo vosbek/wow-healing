@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
+import { TreePine } from 'lucide-react';
 import { useTeams } from '../api/useTeam';
 import GroveCanvas from '../components/grove/GroveCanvas';
+import ErrorBoundary from '../components/ErrorBoundary';
 
 const PLACEHOLDER_RAID_NIGHTS = [
   '2026-03-22',
@@ -35,6 +37,8 @@ export default function GrovePage() {
     );
   }
 
+  const hasHealerData = team.healers.length > 0;
+
   return (
     <div className="p-6 space-y-8">
       {/* Team header */}
@@ -50,12 +54,20 @@ export default function GrovePage() {
         <h2 className="text-lg font-semibold text-stone-300 mb-4">
           Healing Grove
         </h2>
-        {team.healers.length > 0 ? (
-          <GroveCanvas healers={team.healers} />
+        {hasHealerData ? (
+          <ErrorBoundary>
+            <GroveCanvas healers={team.healers} />
+          </ErrorBoundary>
         ) : (
-          <p className="text-stone-500 text-center py-12">
-            No healers assigned to this team yet.
-          </p>
+          <div className="flex flex-col items-center justify-center py-16 text-stone-500">
+            <TreePine className="w-12 h-12 mb-3 opacity-40" />
+            <p className="text-sm font-medium text-stone-400">
+              No data yet — import a report to get started
+            </p>
+            <p className="text-xs text-stone-600 mt-1">
+              Once you import a Warcraft Logs report, your healing grove will grow here.
+            </p>
+          </div>
         )}
       </section>
 
