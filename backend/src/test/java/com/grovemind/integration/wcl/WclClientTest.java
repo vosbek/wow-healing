@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.reactive.function.client.WebClient;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -223,6 +224,154 @@ class WclClientTest {
         Fight result = wclClient.importFight("testcode123", 1, testTeam.getId());
 
         assertThat(result.getImportStatus()).isEqualTo(ImportStatus.FAILED);
+    }
+
+    @Test
+    void searchBenchmarkKills_returnsMatchingBenchmarkFights() throws IOException {
+        String rankingsJson = loadResource("/wcl/benchmark-rankings-response.json");
+
+        wireMockServer.stubFor(post(urlEqualTo("/"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader("Content-Type", "application/json")
+                        .withBody(rankingsJson)));
+
+        BenchmarkCriteria criteria = new BenchmarkCriteria();
+        criteria.setTeam(testTeam);
+        criteria.setBossName("Queen Ansurek");
+        criteria.setDifficulty("Mythic");
+        criteria.setRaidSize(20);
+        criteria.setHealerClasses(List.of("Druid", "Priest"));
+        criteria.setHealerCountMin(2);
+        criteria.setHealerCountMax(5);
+        criteria.setCreatedAt(LocalDateTime.now());
+
+        List<BenchmarkFight> results = wclClient.searchBenchmarkKills(criteria);
+
+        assertThat(results).isNotEmpty();
+        assertThat(results).allSatisfy(bf -> {
+            assertThat(bf.getBossName()).isEqualTo("Queen Ansurek");
+            assertThat(bf.getWclReportCode()).isNotNull();
+            assertThat(bf.getDurationMs()).isGreaterThan(0);
+            assertThat(bf.getHealerComp()).isNotEmpty();
+            assertThat(bf.getFetchedAt()).isNotNull();
+        });
+
+        // Verify the first result matches our fixture data
+        BenchmarkFight first = results.stream()
+                .filter(bf -> bf.getWclReportCode().equals("benchReport1"))
+                .findFirst()
+                .orElseThrow();
+        assertThat(first.getWclFightId()).isEqualTo(5);
+        assertThat(first.getDurationMs()).isEqualTo(360000L);
+        assertThat(first.getHealerComp()).contains("Druid Restoration", "Priest Holy");
+    }
+
+    @Test
+    void searchBenchmarkKills_filtersOutByKillTimeRange() throws IOException {
+        String rankingsJson = loadResource("/wcl/benchmark-rankings-response.json");
+
+        wireMockServer.stubFor(post(urlEqualTo("/"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader("Content-Type", "application/json")
+                        .withBody(rankingsJson)));
+
+        BenchmarkCriteria criteria = new BenchmarkCriteria();
+        criteria.setTeam(testTeam);
+        criteria.setBossName("Queen Ansurek");
+        criteria.setDifficulty("Mythic");
+        criteria.setRaidSize(20);
+        criteria.setHealerClasses(List.of("Druid"));
+        criteria.setHealerCountMin(1);
+        criteria.setHealerCountMax(5);
+        // Only allow kills between 300-400 seconds (300000-400000 ms)
+        criteria.setKillTimeMinMs(300000L);
+        criteria.setKillTimeMaxMs(400000L);
+        criteria.setCreatedAt(LocalDateTime.now());
+
+        List<BenchmarkFight> results = wclClient.searchBenchmarkKills(criteria);
+
+        // benchReport1 duration=360000 should pass, benchReport2 duration=420000 should be filtered,
+        // benchReport3 duration=600000 should be filtered
+        assertThat(results).hasSize(1);
+        assertThat(results.get(0).getWclReportCode()).isEqualTo("benchReport1");
+    }
+
+    @Test
+    void searchBenchmarkKills_filtersOutByIlvlRange() throws IOException {
+        String rankingsJson = loadResource("/wcl/benchmark-rankings-response.json");
+
+        wireMockServer.stubFor(post(urlEqualTo("/"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader("Content-Type", "application/json")
+                        .withBody(rankingsJson)));
+
+        BenchmarkCriteria criteria = new BenchmarkCriteria();
+        criteria.setTeam(testTeam);
+        criteria.setBossName("Queen Ansurek");
+        criteria.setDifficulty("Mythic");
+        criteria.setRaidSize(20);
+        criteria.setHealerClasses(List.of("Druid"));
+        criteria.setHealerCountMin(1);
+        criteria.setHealerCountMax(5);
+        // Only ilvl 625-628
+        criteria.setIlvlMin(new BigDecimal("625.0"));
+        criteria.setIlvlMax(new BigDecimal("628.0"));
+        criteria.setCreatedAt(LocalDateTime.now());
+
+        List<BenchmarkFight> results = wclClient.searchBenchmarkKills(criteria);
+
+        // benchReport1 bracket=626.5 should pass, benchReport2 bracket=630.0 filtered out, benchReport3 bracket=615.0 filtered out
+        assertThat(results).hasSize(1);
+        assertThat(results.get(0).getWclReportCode()).isEqualTo("benchReport1");
+    }
+
+    @Test
+    void importFight_partialOnDamageFailure_setsStatusToPartial() throws IOException {
+        String reportJson = loadResource("/wcl/report-response-sample.json");
+        String healingJson = loadResource("/wcl/graphql-healing-response.json");
+
+        // Report metadata succeeds (first call)
+        wireMockServer.stubFor(post(urlEqualTo("/"))
+                .inScenario("partialImport")
+                .whenScenarioStateIs("Started")
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader("Content-Type", "application/json")
+                        .withBody(reportJson))
+                .willSetStateTo("reportFetched"));
+
+        // Healing events succeed (second call)
+        wireMockServer.stubFor(post(urlEqualTo("/"))
+                .inScenario("partialImport")
+                .whenScenarioStateIs("reportFetched")
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader("Content-Type", "application/json")
+                        .withBody(healingJson))
+                .willSetStateTo("healingFetched"));
+
+        // Damage events fail (third call)
+        wireMockServer.stubFor(post(urlEqualTo("/"))
+                .inScenario("partialImport")
+                .whenScenarioStateIs("healingFetched")
+                .willReturn(aResponse()
+                        .withStatus(500)
+                        .withBody("Internal Server Error")));
+
+        Fight result = wclClient.importFight("testcode123", 1, testTeam.getId());
+
+        assertThat(result.getImportStatus()).isEqualTo(ImportStatus.PARTIAL);
+
+        // Healing events should still be saved
+        List<HealingEvent> healingEvents = healingEventRepository.findByFightIdOrderByTimestampMs(result.getId());
+        assertThat(healingEvents).isNotEmpty();
+
+        // Damage events should not be present
+        List<DamageEvent> damageEvents = damageEventRepository.findByFightIdOrderByTimestampMs(result.getId());
+        assertThat(damageEvents).isEmpty();
     }
 
     private String loadResource(String path) throws IOException {

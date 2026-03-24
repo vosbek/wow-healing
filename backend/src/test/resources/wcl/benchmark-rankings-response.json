@@ -1,0 +1,49 @@
+{
+  "data": {
+    "worldData": {
+      "encounter": {
+        "name": "Queen Ansurek",
+        "characterRankings": {},
+        "fightRankings": {
+          "rankings": [
+            {
+              "report": {
+                "code": "benchReport1",
+                "fightID": 5
+              },
+              "duration": 360000,
+              "bracket": 626.5,
+              "specs": [
+                { "class": "Druid", "spec": "Restoration" },
+                { "class": "Priest", "spec": "Holy" }
+              ]
+            },
+            {
+              "report": {
+                "code": "benchReport2",
+                "fightID": 3
+              },
+              "duration": 420000,
+              "bracket": 630.0,
+              "specs": [
+                { "class": "Shaman", "spec": "Restoration" },
+                { "class": "Paladin", "spec": "Holy" }
+              ]
+            },
+            {
+              "report": {
+                "code": "benchReport3",
+                "fightID": 7
+              },
+              "duration": 600000,
+              "bracket": 615.0,
+              "specs": [
+                { "class": "Evoker", "spec": "Preservation" }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+}

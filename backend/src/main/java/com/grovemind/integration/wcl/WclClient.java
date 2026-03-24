@@ -167,34 +167,58 @@ public class WclClient {
         fight = fightRepository.save(fight);
 
         try {
-            // Fetch healing events
-            List<WclHealingEventResponse> healingEvents = fetchHealingEvents(reportCode, fightId,
-                    fightMeta.startTime(), fightMeta.endTime());
+            boolean healingImported = false;
+            boolean damageImported = false;
+            List<HealingEvent> parsedHealing = List.of();
+            List<DamageEvent> parsedDamage = List.of();
+            List<CooldownUsage> cooldowns = List.of();
 
-            // Fetch damage events
-            List<WclDamageEventResponse> damageEvents = fetchDamageEvents(reportCode, fightId,
-                    fightMeta.startTime(), fightMeta.endTime());
+            // Fetch and process healing events
+            try {
+                List<WclHealingEventResponse> healingEvents = fetchHealingEvents(reportCode, fightId,
+                        fightMeta.startTime(), fightMeta.endTime());
 
-            // Build healer lookup from healing event sources
-            Map<Integer, Healer> healerLookup = buildHealerLookup(healingEvents, team);
+                Map<Integer, Healer> healerLookup = buildHealerLookup(healingEvents, team);
 
-            // Parse healing events
-            List<HealingEvent> parsedHealing = fightParser.parseHealingEvents(
-                    healingEvents, fight, fightMeta.startTime(), healerLookup);
-            healingEventRepository.saveAll(parsedHealing);
+                parsedHealing = fightParser.parseHealingEvents(
+                        healingEvents, fight, fightMeta.startTime(), healerLookup);
+                healingEventRepository.saveAll(parsedHealing);
 
-            // Extract and save cooldown usages
-            List<CooldownUsage> cooldowns = fightParser.extractCooldownUsages(parsedHealing);
-            cooldownUsageRepository.saveAll(cooldowns);
+                cooldowns = fightParser.extractCooldownUsages(parsedHealing);
+                cooldownUsageRepository.saveAll(cooldowns);
 
-            // Parse and save damage events
-            List<DamageEvent> parsedDamage = fightParser.parseDamageEvents(
-                    damageEvents, fight, fightMeta.startTime());
-            damageEventRepository.saveAll(parsedDamage);
+                healingImported = true;
+            } catch (Exception e) {
+                log.error("Failed to import healing events for fight {} from report {}", fightId, reportCode, e);
+            }
 
-            fight.setImportStatus(ImportStatus.COMPLETE);
-            log.info("Successfully imported fight {} from report {}: {} healing events, {} damage events, {} cooldowns",
-                    fightId, reportCode, parsedHealing.size(), parsedDamage.size(), cooldowns.size());
+            // Fetch and process damage events
+            try {
+                List<WclDamageEventResponse> damageEvents = fetchDamageEvents(reportCode, fightId,
+                        fightMeta.startTime(), fightMeta.endTime());
+
+                parsedDamage = fightParser.parseDamageEvents(
+                        damageEvents, fight, fightMeta.startTime());
+                damageEventRepository.saveAll(parsedDamage);
+
+                damageImported = true;
+            } catch (Exception e) {
+                log.error("Failed to import damage events for fight {} from report {}", fightId, reportCode, e);
+            }
+
+            // Determine import status based on what succeeded
+            if (healingImported && damageImported) {
+                fight.setImportStatus(ImportStatus.COMPLETE);
+                log.info("Successfully imported fight {} from report {}: {} healing events, {} damage events, {} cooldowns",
+                        fightId, reportCode, parsedHealing.size(), parsedDamage.size(), cooldowns.size());
+            } else if (healingImported || damageImported) {
+                fight.setImportStatus(ImportStatus.PARTIAL);
+                log.warn("Partially imported fight {} from report {}: healing={}, damage={}",
+                        fightId, reportCode, healingImported, damageImported);
+            } else {
+                fight.setImportStatus(ImportStatus.FAILED);
+                log.error("Failed to import any events for fight {} from report {}", fightId, reportCode);
+            }
 
         } catch (Exception e) {
             log.error("Error importing fight {} from report {}", fightId, reportCode, e);
@@ -206,15 +230,178 @@ public class WclClient {
 
     /**
      * Search WCL public rankings for benchmark kills matching the given criteria.
+     * Queries the WCL rankings GraphQL endpoint for top kills filtered by
+     * boss encounter, difficulty, raid size, and optional metric constraints.
      */
     public List<BenchmarkFight> searchBenchmarkKills(BenchmarkCriteria criteria) {
         checkRateLimit();
-        // This method would query WCL rankings API. Placeholder for now since
-        // the full implementation depends on WCL's rankings GraphQL schema which
-        // varies by season. The structure is ready for future implementation.
+
         log.info("Searching benchmark kills for boss: {}, difficulty: {}",
                 criteria.getBossName(), criteria.getDifficulty());
-        return List.of();
+
+        int difficultyId = mapDifficultyToId(criteria.getDifficulty());
+        int page = 1;
+
+        String query = """
+                {
+                    worldData {
+                        encounter(id: %d) {
+                            name
+                            characterRankings(
+                                difficulty: %d
+                                size: %d
+                                page: %d
+                                metric: hps
+                            )
+                            fightRankings(
+                                difficulty: %d
+                                size: %d
+                                page: %d
+                            )
+                        }
+                    }
+                }
+                """.formatted(
+                        findEncounterId(criteria.getBossName()),
+                        difficultyId, criteria.getRaidSize(), page,
+                        difficultyId, criteria.getRaidSize(), page);
+
+        JsonNode responseNode = executeGraphQL(query);
+        trackPoints(2);
+
+        List<BenchmarkFight> results = new ArrayList<>();
+
+        JsonNode encounterNode = responseNode.path("data").path("worldData").path("encounter");
+        String bossName = encounterNode.path("name").asText(criteria.getBossName());
+
+        // Parse fight rankings for kill data
+        JsonNode fightRankings = encounterNode.path("fightRankings");
+        JsonNode rankings = fightRankings.path("rankings");
+        if (rankings.isArray()) {
+            for (JsonNode ranking : rankings) {
+                BenchmarkFight bf = parseBenchmarkRanking(ranking, criteria, bossName);
+                if (bf != null && matchesCriteria(bf, criteria)) {
+                    results.add(bf);
+                }
+            }
+        }
+
+        log.info("Found {} benchmark kills matching criteria for {}", results.size(), criteria.getBossName());
+        return results;
+    }
+
+    /**
+     * Parse a single ranking node from WCL fight rankings into a BenchmarkFight.
+     */
+    private BenchmarkFight parseBenchmarkRanking(JsonNode ranking, BenchmarkCriteria criteria, String bossName) {
+        try {
+            BenchmarkFight bf = new BenchmarkFight();
+            bf.setCriteria(criteria);
+
+            String reportCode = ranking.path("report").path("code").asText(null);
+            if (reportCode == null) {
+                return null;
+            }
+            bf.setWclReportCode(reportCode);
+            bf.setWclFightId(ranking.path("report").path("fightID").asInt(0));
+            bf.setBossName(bossName);
+            bf.setDurationMs(ranking.path("duration").asLong(0));
+
+            if (ranking.has("bracketData") && !ranking.path("bracketData").isNull()) {
+                bf.setAvgIlvl(BigDecimal.valueOf(ranking.path("bracketData").asDouble()));
+            } else if (ranking.has("bracket") && !ranking.path("bracket").isNull()) {
+                bf.setAvgIlvl(BigDecimal.valueOf(ranking.path("bracket").asDouble()));
+            }
+
+            // Parse healer composition from spec rankings if available
+            List<String> healerComp = new ArrayList<>();
+            JsonNode specNodes = ranking.path("specs");
+            if (specNodes.isArray()) {
+                for (JsonNode spec : specNodes) {
+                    String className = spec.path("class").asText("");
+                    String specName = spec.path("spec").asText("");
+                    if (!className.isEmpty()) {
+                        healerComp.add(className + " " + specName);
+                    }
+                }
+            }
+            if (healerComp.isEmpty()) {
+                healerComp = List.of("Unknown");
+            }
+            bf.setHealerComp(healerComp);
+
+            bf.setCooldownTimeline("{}");
+            bf.setHealingDistribution("{}");
+            bf.setFetchedAt(LocalDateTime.now());
+
+            return bf;
+        } catch (Exception e) {
+            log.warn("Failed to parse benchmark ranking", e);
+            return null;
+        }
+    }
+
+    /**
+     * Check if a BenchmarkFight matches the optional constraints in a BenchmarkCriteria.
+     */
+    private boolean matchesCriteria(BenchmarkFight bf, BenchmarkCriteria criteria) {
+        // Check ilvl range
+        if (bf.getAvgIlvl() != null) {
+            if (criteria.getIlvlMin() != null && bf.getAvgIlvl().compareTo(criteria.getIlvlMin()) < 0) {
+                return false;
+            }
+            if (criteria.getIlvlMax() != null && bf.getAvgIlvl().compareTo(criteria.getIlvlMax()) > 0) {
+                return false;
+            }
+        }
+
+        // Check kill time range
+        if (bf.getDurationMs() != null) {
+            if (criteria.getKillTimeMinMs() != null && bf.getDurationMs() < criteria.getKillTimeMinMs()) {
+                return false;
+            }
+            if (criteria.getKillTimeMaxMs() != null && bf.getDurationMs() > criteria.getKillTimeMaxMs()) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Map a boss name to its WCL encounter ID.
+     * In production this would be driven by a lookup table or config;
+     * here we use known encounters from current raid tiers.
+     */
+    int findEncounterId(String bossName) {
+        // Known encounters (Nerub-ar Palace / current tier)
+        Map<String, Integer> encounters = Map.ofEntries(
+                Map.entry("Queen Ansurek", 2922),
+                Map.entry("Broodtwister Ovi'nax", 2919),
+                Map.entry("Nexus-Princess Ky'veza", 2920),
+                Map.entry("The Silken Court", 2921),
+                Map.entry("Rasha'nan", 2918),
+                Map.entry("Bloodbound Horror", 2917),
+                Map.entry("Sikran", 2898),
+                Map.entry("Ulgrax the Devourer", 2902)
+        );
+        Integer id = encounters.get(bossName);
+        if (id != null) {
+            return id;
+        }
+        // Fallback: hash the name to produce a stable numeric ID for unknown bosses
+        log.warn("Unknown boss name '{}', using hash-based encounter ID", bossName);
+        return Math.abs(bossName.hashCode() % 100000);
+    }
+
+    private int mapDifficultyToId(String difficulty) {
+        return switch (difficulty) {
+            case "LFR" -> 1;
+            case "Normal" -> 3;
+            case "Heroic" -> 4;
+            case "Mythic" -> 5;
+            default -> 4; // Default to Heroic
+        };
     }
 
     // -- Private helper methods --
