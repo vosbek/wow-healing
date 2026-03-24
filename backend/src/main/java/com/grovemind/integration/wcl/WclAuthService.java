@@ -68,8 +68,8 @@ public class WclAuthService {
         }
 
         this.cachedToken = response.accessToken();
-        // Expire 60 seconds early to avoid edge cases
-        this.tokenExpiry = Instant.now().plusSeconds(response.expiresIn() - 60);
+        // Expire 60 seconds early to avoid edge cases, but never go negative
+        this.tokenExpiry = Instant.now().plusSeconds(Math.max(response.expiresIn() - 60, 0));
 
         log.info("Obtained WCL access token, expires in {}s", response.expiresIn());
         return cachedToken;

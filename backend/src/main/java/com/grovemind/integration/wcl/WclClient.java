@@ -19,6 +19,7 @@ import java.time.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -32,6 +33,7 @@ public class WclClient {
     private static final Logger log = LoggerFactory.getLogger(WclClient.class);
     private static final int RATE_LIMIT_BUDGET = 3600; // WCL hourly point budget
     private static final double RATE_LIMIT_THRESHOLD = 0.8;
+    private static final Pattern REPORT_CODE_PATTERN = Pattern.compile("^[a-zA-Z0-9]{10,20}$");
 
     private final WebClient wclWebClient;
     private final ObjectMapper objectMapper;
@@ -68,10 +70,17 @@ public class WclClient {
         this.teamRepository = teamRepository;
     }
 
+    private void validateReportCode(String reportCode) {
+        if (reportCode == null || !REPORT_CODE_PATTERN.matcher(reportCode).matches()) {
+            throw new IllegalArgumentException("Invalid WCL report code: " + reportCode);
+        }
+    }
+
     /**
      * Fetch report metadata from WCL, returning a list of fights.
      */
     public WclReportResponse importReport(String reportCode) {
+        validateReportCode(reportCode);
         checkRateLimit();
 
         String query = """
@@ -132,6 +141,7 @@ public class WclClient {
      */
     @Transactional
     public Fight importFight(String reportCode, int fightId, Long teamId) {
+        validateReportCode(reportCode);
         Team team = teamRepository.findById(teamId)
                 .orElseThrow(() -> new IllegalArgumentException("Team not found: " + teamId));
 
@@ -389,9 +399,7 @@ public class WclClient {
         if (id != null) {
             return id;
         }
-        // Fallback: hash the name to produce a stable numeric ID for unknown bosses
-        log.warn("Unknown boss name '{}', using hash-based encounter ID", bossName);
-        return Math.abs(bossName.hashCode() % 100000);
+        throw new IllegalArgumentException("Unknown boss name: " + bossName);
     }
 
     private int mapDifficultyToId(String difficulty) {
@@ -665,7 +673,7 @@ public class WclClient {
         }
     }
 
-    private void checkRateLimit() {
+    private synchronized void checkRateLimit() {
         long now = System.currentTimeMillis();
         if (now > rateLimitResetTime.get()) {
             pointsConsumed.set(0);
