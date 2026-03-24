@@ -23,3 +23,8 @@ wcl:
 blizzard:
   client-id: test-bnet-id
   client-secret: test-bnet-secret
+  token-url: http://localhost:0/oauth/token
+  api-url-template: http://localhost:0
+
+raiderio:
+  base-url: http://localhost:0
