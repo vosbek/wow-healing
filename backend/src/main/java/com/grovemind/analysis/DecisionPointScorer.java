@@ -3,9 +3,7 @@ package com.grovemind.analysis;
 import com.grovemind.domain.model.*;
 import org.springframework.stereotype.Service;
 
-import java.math.BigDecimal;
 import java.util.*;
-import java.util.stream.Collectors;
 
 /**
  * Identifies the top decision points in a fight using composite scoring.

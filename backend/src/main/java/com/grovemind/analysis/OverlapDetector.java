@@ -4,7 +4,6 @@ import com.grovemind.domain.model.*;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 /**
  * Detects overlapping healer cooldown usage on the same damage event.
