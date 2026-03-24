@@ -21,7 +21,8 @@ public record RaiderIoProfileResponse(
         @JsonProperty("achievement_points") int achievementPoints,
         @JsonProperty("profile_url") String profileUrl,
         @JsonProperty("raid_progression") Map<String, RaidProgression> raidProgression,
-        @JsonProperty("mythic_plus_scores_by_season") List<MythicPlusSeasonScore> mythicPlusScoresBySeason
+        @JsonProperty("mythic_plus_scores_by_season") List<MythicPlusSeasonScore> mythicPlusScoresBySeason,
+        @JsonProperty("best_perf_avg") Double bestPerfAvg
 ) {
 
     @JsonIgnoreProperties(ignoreUnknown = true)

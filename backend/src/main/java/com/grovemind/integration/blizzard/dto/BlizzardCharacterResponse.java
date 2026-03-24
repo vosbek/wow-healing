@@ -17,8 +17,19 @@ public record BlizzardCharacterResponse(
         @JsonProperty("character_class") CharacterClass characterClass,
         @JsonProperty("active_spec") ActiveSpec activeSpec,
         @JsonProperty("equipped_item_level") int equippedItemLevel,
-        @JsonProperty("active_title") ActiveTitle activeTitle
+        // TODO: Populate from the separate /profile/wow/character/{realm}/{name}/specializations endpoint.
+        //       The base character profile does not include talent details; default to empty list for now.
+        @JsonProperty("active_talents") List<String> activeTalents
 ) {
+
+    /**
+     * Compact constructor: default activeTalents to empty list when absent from JSON.
+     */
+    public BlizzardCharacterResponse {
+        if (activeTalents == null) {
+            activeTalents = List.of();
+        }
+    }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record CharacterClass(
@@ -30,10 +41,5 @@ public record BlizzardCharacterResponse(
     public record ActiveSpec(
             String name,
             long id
-    ) {}
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    public record ActiveTitle(
-            String name
     ) {}
 }
