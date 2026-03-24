@@ -12,3 +12,14 @@ spring:
     clean-disabled: false
     clean-on-validation-error: true
     locations: classpath:db/migration
+
+wcl:
+  client-id: test-client-id
+  client-secret: test-client-secret
+  redirect-uri: http://localhost:5173/wow1/
+  token-url: http://localhost:0/oauth/token
+  api-url: http://localhost:0/api/v2/client
+
+blizzard:
+  client-id: test-bnet-id
+  client-secret: test-bnet-secret
